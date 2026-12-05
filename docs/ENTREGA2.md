@@ -36,6 +36,17 @@ Cada um continua com a classe da Entrega 1. As metas de cobertura de arestas e d
 - Branch, PR e issues de bug seguem a seção 7 de [ENTREGA1.md](ENTREGA1.md).
 - O que não estiver linkado no `README.md` não é avaliado.
 
+Onde fica cada coisa:
+
+| O quê | Onde |
+|---|---|
+| Testes unitários | `src/test/java/...`, no mesmo pacote da classe: `<Classe>Test.java` |
+| Testes de integração | no mesmo pacote da classe: `<Classe>IntegrationTest.java` |
+| Testes E2E (Selenium) | `src/test/java/net/originmobi/pdv/e2e/<Funcionalidade>E2EIT.java` |
+| Prints e tabela do SonarQube | `metricas/sonar/<Classe>/` |
+| Prints do PIT (um só para o grupo, cada um inclui a sua classe) | `metricas/pit/escore-de-mutacao.png` e `escore-de-mutacao-antes.png` |
+| Relatório individual | `docs/ROADMAP_ENTREGA2_<NOME>.md` |
+
 ## 4. JaCoCo
 
 O relatório é reproduzível a partir do commit. Para gerar o relatório do estado da Entrega 1 (útil para prints de "antes" nos slides), usar esses comandos com worktree vazia:
@@ -83,12 +94,11 @@ Quando terminar, aparece `BUILD SUCCESS` e o projeto fica em http://localhost:90
 
 Ver os problemas da sua classe:
 
-1) No projeto, abra a aba **Issues**
+1) Apertando o link acima, no menu da esquerda, aperte a seção de **Issues** dentro de "Analysis"
 2) No filtro da esquerda, em **File**, procure a sua classe
-3) Tire o print da lista. Clicando em cada problema aparece a linha do código e a explicação da regra
-4) Coloque esses prints no relatório de inspeção
+3) Tire o print da lista e salve em `metricas/sonar/<SuaClasse>/<SuaClasse>-antes.png` e no relatório de inspeção: https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.1yxrv4kn09x2
 
-Para o print do "depois": corrija a classe, rode a análise de novo e tire o print do mesmo filtro. Os prints e a explicação do que mudou vão no relatório de inspeção (Google Docs, link na #75).
+Para o print do "depois": corrija a classe, rode a análise de novo e tire o print do mesmo filtro, salvando-o em `metricas/sonar/<SuaClasse>/<SuaClasse>-depois.png`. Na mesma pasta, monte o `<SuaClasse>-issues.md` com uma linha por problema: linha, regra e o que foi feito. Modelo: [CaixaService-issues.md](../metricas/sonar/CaixaService/CaixaService-issues.md). Em seguida, coloque os prints e a explicação do que mudou no relatório de inspeção.
 
 ## 6. PIT
 
@@ -101,6 +111,8 @@ start target/pit-reports/net.originmobi.pdv.service/index.html
 ```
 
 O escore é a coluna **Mutation Coverage** da sua classe (meta ≥ 80%). Depois de incluir a sua, atualize o print [metricas/pit/escore-de-mutacao.png](../metricas/pit/escore-de-mutacao.png).
+
+O print do "antes" das 5 classes está em [metricas/pit/escore-de-mutacao-antes.png](../metricas/pit/escore-de-mutacao-antes.png). Foi tirado no último commit da Entrega 1 (`fc0c852`), com os testes daquela época.
 
 ## 7. Resultado individual — Pedro / VendaService
 
