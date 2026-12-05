@@ -120,7 +120,7 @@ public class CaixaController {
 
 			retorno = lancamentos.lancamento(lancamento);
 		} catch (Exception e) {
-			e.getStackTrace();
+			retorno = e.getMessage();
 		}
 
 		return retorno;
@@ -143,7 +143,7 @@ public class CaixaController {
 					EstiloLancamento.SAIDA, caixa.get(), usuario);
 			retorno = lancamentos.lancamento(lancamento);
 		} catch (Exception e) {
-			e.getStackTrace();
+			retorno = e.getMessage();
 		}
 
 		return retorno;
