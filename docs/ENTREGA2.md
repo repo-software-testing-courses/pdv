@@ -139,3 +139,79 @@ De modo a melhorar os testes unitários da classe CaixaLancamentoService (e faci
 | R9 | `lancamentosDoCaixa` devolve os lançamentos do caixa | Código | — |
 
 Toda recusa é uma exceção com mensagem, e nada é salvo.
+
+### 8.2. Técnica funcional
+
+Os testes da `CaixaLancamentoService` foram aprimorados com as técnicas funcionais de classes de equivalência, valores-limite e tabela de decisão. Os números das classes (CE1, CE2...) são os mesmos da legenda e dos comentários de cada teste. Um teste válido cobre o máximo de classes válidas, e cada classe inválida tem um teste só para ela, para um erro não esconder o outro.
+
+Classes de equivalência do método `lancamento`. Estilo e tipo não têm classe inválida, porque o `CaixaController` e os outros services sempre passam um valor do enum.
+
+| Condição | Classes válidas | Classes inválidas |
+|---|---|---|
+| Caixa | aberto (CE1) | ausente (CE2); fechado (CE3) |
+| Valor | maior que zero (CE4) | nulo (CE5); zero (CE6); negativo (CE7) |
+| Observação | vazia (CE8); nula, que vale como vazia (CE9); preenchida com até 250 caracteres (CE10) | mais de 250 caracteres (CE11) |
+| Estilo e saldo | entrada, com qualquer saldo (CE12); saída até o saldo (CE13) | saída acima do saldo (CE14); saída com saldo nulo, que conta como zero (CE15) |
+| Tipo | sangria (CE16); suprimento (CE17); outro tipo (CE18) | — |
+| Gravação | sem falha (CE19) | falha ao salvar (CE20) |
+
+O método `lancamentosDoCaixa` só repassa a chamada para o repository e não tem condição, por isso tem um teste só (`testR9_LancamentosDoCaixa`).
+
+Valores-limite, com o caixa de saldo R$ 100 do `@Before`:
+
+| Valor | Classe | Por que | Teste |
+|---|---|---|---|
+| valor -0,01 | inválida (CE7) | logo abaixo do zero | `testR2_SangriaNegativa` |
+| valor 0,00 | inválida (CE6) | o limite | `testR2_ValorZero` |
+| valor 0,01 | válida (CE4) | logo acima do zero | `testR2_ValorUmCentavo` |
+| observação com 250 caracteres | válida (CE10) | o limite | `testR3_Observacao250Caracteres` |
+| observação com 251 caracteres | inválida (CE11) | logo acima do limite | `testR3_Observacao251Caracteres` |
+| saída de 100,00 | válida (CE13) | igual ao saldo | `testR4_SangriaIgualAoSaldo` |
+| saída de 100,01 | inválida (CE14) | logo acima do saldo | `testR4_SangriaUmCentavoAcimaDoSaldo` |
+
+Tabela de decisão 1, saída e saldo. Na entrada o saldo não importa (–).
+
+| | Regra 1 | Regra 2 | Regra 3 |
+|---|---|---|---|
+| C1 estilo é saída | N | S | S |
+| C2 valor maior que o saldo | – | N | S |
+| A1 grava com valor positivo | X | | |
+| A2 grava com valor negativo | | X | |
+| A3 recusa com "Saldo insuficiente para realizar esta operação" | | | X |
+| Testes | `testR5_SuprimentoFicaPositivo` | `testR5_SangriaViraNegativa` | `testR4_SangriaUmCentavoAcimaDoSaldo`, `testR4_SangriaEmCaixaSemSaldo` |
+
+Tabela de decisão 2, observação gravada. C2 e C3 não valem juntas, e com a observação preenchida o tipo não importa.
+
+| | Regra 1 | Regra 2 | Regra 3 | Regra 4 |
+|---|---|---|---|---|
+| C1 observação vazia ou nula | S | S | S | N |
+| C2 tipo é sangria | S | N | N | – |
+| C3 tipo é suprimento | N | S | N | – |
+| A1 grava "Sangria de caixa" | X | | | |
+| A2 grava "Suprimento de caixa" | | X | | |
+| A3 grava vazia | | | X | |
+| A4 mantém a observação digitada | | | | X |
+| Testes | `testR6_SangriaSemObservacao`, `testR6_ObservacaoNula` | `testR6_SuprimentoSemObservacao` | `testR6_OutroTipoSemObservacao` | `testR6_ComObservacao` |
+
+### 8.3. Técnica estrutural
+
+O critério é todas-arestas, medido pelo contador Branches do JaCoCo na `CaixaLancamentoService` (comandos na seção 4).
+
+| Momento | Branches | Linhas |
+|---|---|---|
+| Linha de base (A5) | 0/22 (0%) | 2/33 (6,1%) |
+| Fim da Entrega 1 (`fc0c852`) | 22/22 (100%) | 33/33 (100%) |
+| Testes por requisito (#116) | 26/28 (92,9%) | 34/34 (100%) |
+
+Os 2 branches que faltam são o lado falso dos dois ternários da observação padrão. Eles repetem o teste do `if` de fora, então nunca executam.
+
+### 8.4. Técnica baseada em defeitos
+
+Escore de mutação do PIT, com os mutadores padrão e sem tirar nenhum mutante da conta (comandos na seção 6).
+
+| Momento | Mutantes mortos |
+|---|---|
+| Fim da Entrega 1 (`fc0c852`) | 19/19 (100%) |
+| Testes por requisito (#116) | 23/23 (100%) |
+
+Os mutantes que mudam o limite de uma comparação (`<=` vira `<`, `>` vira `>=`) morrem nos testes de valor-limite: o de `valor <= 0` no `testR2_ValorZero`, o de `observação > 250` no `testR3_Observacao250Caracteres` e o de `valor > saldo` no `testR4_SangriaIgualAoSaldo`.
