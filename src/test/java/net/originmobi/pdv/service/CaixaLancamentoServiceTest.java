@@ -38,6 +38,15 @@ import net.originmobi.pdv.repository.CaixaLancamentoRepository;
 // R9 = lancamentosDoCaixa devolve os lançamentos do caixa
 // Recusa é sempre uma exceção com mensagem, e nada é salvo
 
+// Classes de equivalência (CE) do método lancamento da CaixaLancamentoService. Mais detalhes em docs/ENTREGA2.md, seção 8.2.
+// O comentário de cada teste diz a classe que ele testa. Cada classe inválida tem um teste só para ela.
+// caixa:          válida: aberto (CE1); inválidas: ausente (CE2), fechado (CE3)
+// valor:          válida: maior que zero (CE4); inválidas: nulo (CE5), zero (CE6), negativo (CE7)
+// observação:     válidas: vazia (CE8), nula (CE9), preenchida com até 250 caracteres (CE10); inválida: mais de 250 caracteres (CE11)
+// estilo e saldo: válidas: entrada, com qualquer saldo (CE12), saída até o saldo (CE13); inválidas: saída acima do saldo (CE14), saída com saldo nulo (CE15)
+// tipo:           válidas: sangria (CE16), suprimento (CE17), outro tipo (CE18)
+// gravação:       válida: sem falha (CE19); inválida: falha ao salvar (CE20)
+
 @RunWith(MockitoJUnitRunner.class)
 public class CaixaLancamentoServiceTest {
 
@@ -58,7 +67,7 @@ public class CaixaLancamentoServiceTest {
     // Testes do método lancamento
 
     @Test
-    public void testR1_SemCaixa() { // lançamento sem caixa é recusado
+    public void testR1_SemCaixa() { // CE2: lançamento sem caixa é recusado
         CaixaLancamento lanc = new CaixaLancamento("", 50.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, null, null);
 
         try {
@@ -71,7 +80,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR1_CaixaFechado() { // caixa com data de fechamento é recusado (#56)
+    public void testR1_CaixaFechado() { // CE3: caixa com data de fechamento é recusado (#56)
         caixa.setData_fechamento(new Timestamp(System.currentTimeMillis()));
         CaixaLancamento lanc = new CaixaLancamento("", 10.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
@@ -85,7 +94,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR2_ValorNulo() { // lançamento sem valor é recusado
+    public void testR2_ValorNulo() { // CE5: lançamento sem valor é recusado
         CaixaLancamento lanc = new CaixaLancamento("", null, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         try {
@@ -98,7 +107,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR2_ValorZero() { // zero não é maior que zero, então é recusado
+    public void testR2_ValorZero() { // CE6, limite: zero não é maior que zero, então é recusado
         CaixaLancamento lanc = new CaixaLancamento("", 0.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         try {
@@ -111,7 +120,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR2_ValorUmCentavo() { // o menor valor aceito
+    public void testR2_ValorUmCentavo() { // CE4, limite: o menor valor aceito
         CaixaLancamento lanc = new CaixaLancamento("", 0.01, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         String obtido = service.lancamento(lanc);
@@ -121,8 +130,8 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR2_SangriaNegativa() { // saída negativa é recusada, e não passa direto pela checagem do saldo (#59)
-        CaixaLancamento lanc = new CaixaLancamento("", -500.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
+    public void testR2_SangriaNegativa() { // CE7, limite: logo abaixo de zero (#59)
+        CaixaLancamento lanc = new CaixaLancamento("", -0.01, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         try {
             service.lancamento(lanc);
@@ -134,7 +143,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR3_Observacao250Caracteres() { // observação no tamanho máximo é aceita como veio
+    public void testR3_Observacao250Caracteres() { // CE10, limite: observação no tamanho máximo é aceita como veio
         String obs = new String(new char[250]).replace('\0', 'a');
         CaixaLancamento lanc = new CaixaLancamento(obs, 10.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
@@ -145,7 +154,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR3_Observacao251Caracteres() { // um caractere a mais já é recusado (#62)
+    public void testR3_Observacao251Caracteres() { // CE11, limite: um caractere a mais já é recusado (#62)
         String obs = new String(new char[251]).replace('\0', 'a');
         CaixaLancamento lanc = new CaixaLancamento(obs, 10.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
@@ -159,7 +168,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR4_SangriaIgualAoSaldo() { // retirar tudo o que tem no caixa é aceito
+    public void testR4_SangriaIgualAoSaldo() { // CE13, limite: retirar tudo o que tem no caixa é aceito
         CaixaLancamento lanc = new CaixaLancamento("", 100.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         String obtido = service.lancamento(lanc);
@@ -169,7 +178,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR4_SangriaUmCentavoAcimaDoSaldo() { // 1 centavo a mais que o saldo já é recusado
+    public void testR4_SangriaUmCentavoAcimaDoSaldo() { // CE14, limite: 1 centavo a mais que o saldo já é recusado
         CaixaLancamento lanc = new CaixaLancamento("", 100.01, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         try {
@@ -182,7 +191,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR4_SangriaEmCaixaSemSaldo() { // saldo nulo conta como zero, igual ao trigger do banco
+    public void testR4_SangriaEmCaixaSemSaldo() { // CE15: saldo nulo conta como zero, igual ao trigger do banco
         caixa.setValor_total(null);
         CaixaLancamento lanc = new CaixaLancamento("", 10.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
@@ -196,7 +205,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR4_SuprimentoMaiorQueSaldo() { // entrada não depende do saldo
+    public void testR4_SuprimentoMaiorQueSaldo() { // CE12: entrada não depende do saldo
         CaixaLancamento lanc = new CaixaLancamento("", 1000.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         String obtido = service.lancamento(lanc);
@@ -206,7 +215,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR5_SangriaViraNegativa() { // o trigger soma o valor no saldo, então a saída tem que chegar negativa
+    public void testR5_SangriaViraNegativa() { // CE13: o trigger soma o valor no saldo, então a saída tem que chegar negativa
         CaixaLancamento lanc = new CaixaLancamento("", 30.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         service.lancamento(lanc);
@@ -216,7 +225,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR5_SuprimentoFicaPositivo() { // entrada é gravada como veio
+    public void testR5_SuprimentoFicaPositivo() { // CE12: entrada é gravada como veio
         CaixaLancamento lanc = new CaixaLancamento("", 50.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         service.lancamento(lanc);
@@ -226,7 +235,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR6_SangriaSemObservacao() { // sangria ganha o texto padrão de sangria
+    public void testR6_SangriaSemObservacao() { // CE8, CE16: sangria ganha o texto padrão de sangria
         CaixaLancamento lanc = new CaixaLancamento("", 30.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         service.lancamento(lanc);
@@ -235,7 +244,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR6_SuprimentoSemObservacao() { // suprimento ganha o texto padrão de suprimento
+    public void testR6_SuprimentoSemObservacao() { // CE8, CE17: suprimento ganha o texto padrão de suprimento
         CaixaLancamento lanc = new CaixaLancamento("", 50.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         service.lancamento(lanc);
@@ -244,7 +253,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR6_ObservacaoNula() { // observação nula vale como vazia
+    public void testR6_ObservacaoNula() { // CE9: observação nula vale como vazia
         CaixaLancamento lanc = new CaixaLancamento(null, 30.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         service.lancamento(lanc);
@@ -253,7 +262,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR6_OutroTipoSemObservacao() { // tipo que não é sangria nem suprimento fica com observação vazia
+    public void testR6_OutroTipoSemObservacao() { // CE8, CE18: tipo que não é sangria nem suprimento fica com observação vazia
         CaixaLancamento lanc = new CaixaLancamento("", 50.0, TipoLancamento.RECEBIMENTO, EstiloLancamento.ENTRADA, caixa, null);
 
         service.lancamento(lanc);
@@ -262,7 +271,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR6_ComObservacao() { // observação preenchida fica como veio
+    public void testR6_ComObservacao() { // CE10: observação preenchida fica como veio
         CaixaLancamento lanc = new CaixaLancamento("Troco do dia", 50.0, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         service.lancamento(lanc);
@@ -282,7 +291,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR8_FalhaAoSalvar() { // erro no banco vira mensagem para o usuário, sem perder o erro original
+    public void testR8_FalhaAoSalvar() { // CE20: erro no banco vira mensagem para o usuário, sem perder o erro original
         RuntimeException erro = new RuntimeException("banco fora do ar");
         when(repo.save(any())).thenThrow(erro);
         CaixaLancamento lanc = new CaixaLancamento("", 50.0, TipoLancamento.SUPRIMENTO, EstiloLancamento.ENTRADA, caixa, null);
