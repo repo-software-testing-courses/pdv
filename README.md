@@ -16,7 +16,7 @@ Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-tes
 | Execuções no TestLink (1 cenário por funcionalidade, prints + PDF) | [testlink_evidences/](testlink_evidences/) |
 | Bugs reportados | [Issues](https://github.com/drbarros2004/pdv-QoS/issues) |
 | Complexidade ciclomática (PMD) | [metricas/pmd/pmd.txt](metricas/pmd/pmd.txt) |
-| Escore de mutação (PIT) | [metricas/pit/escore-de-mutacao.png](metricas/pit/escore-de-mutacao.png) |
+| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [depois](metricas/pit/escore-de-mutacao.png) |
 | Issues do SonarQube da CaixaService, antes e depois (guardadas para citar no relatório de inspeção) | [metricas/sonar/CaixaService/CaixaService-issues.md](metricas/sonar/CaixaService/CaixaService-issues.md) |
 
 ## Integrantes
